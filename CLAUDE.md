@@ -194,3 +194,6 @@ The core loop (sockets, spin flow, bet/balance, autoplay, turbo, jackpot) carrie
 - Trace all references before deleting or renaming anything
 - One small step at a time
 - Never edit shared code without asking
+
+
+When applying a change file, only check that the requested edits are correct and don't break existing behaviour. Don't look for or report hypothetical edge cases (failed parses, desync, reconnect timing, missing references) unless asked.

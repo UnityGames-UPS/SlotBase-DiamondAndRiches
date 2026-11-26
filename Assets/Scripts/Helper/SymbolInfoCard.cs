@@ -112,21 +112,16 @@ public class SymbolInfoCard : MonoBehaviour
             symbolInfo = gameManager.gameConfig.symbols.Find(s => s.id == symbolId);
         }
 
-        bool isWild = (symbolId == 1);
-        bool isScatter = (symbolId == 0);
+        int wildId = (gameManager != null && gameManager.gameConfig != null) ? gameManager.gameConfig.wildSymbolId : 0;
+        int scatterId = (gameManager != null && gameManager.gameConfig != null) ? gameManager.gameConfig.scatterSymbolId : 12;
+        bool isWild = (symbolId == wildId);
+        bool isScatter = (symbolId == scatterId);
 
-        if (isWild || isScatter)
+        if (isWild)
         {
             infoText.alignment = TextAlignmentOptions.Center;
             infoText.enableWordWrapping = true;
-            if (isScatter)
-            {
-                infoText.text = "Pays On Any 3 Or More, Anywhere On The Reels";
-            }
-            else if (isWild)
-            {
-                infoText.text = "Substitutes For Any Other Symbol Except Pig";
-            }
+            infoText.text = "Substitutes For All Symbols Except Scatter";
         }
         else
         {
@@ -150,6 +145,12 @@ public class SymbolInfoCard : MonoBehaviour
                 {
                     betFactor = gameManager.currentBetIndex + 1;
                 }
+
+                if (isScatter)
+                {
+                    double totalPay = gameManager.GetTotalPay();
+                    if (totalPay > 0) betFactor = totalPay;
+                }
             }
 
             if (symbolInfo != null && symbolInfo.multipliers != null && symbolInfo.multipliers.Count > 0)
@@ -159,7 +160,8 @@ public class SymbolInfoCard : MonoBehaviour
                 for (int m = 0; m < symbolInfo.multipliers.Count; m++)
                 {
                     double payout = symbolInfo.multipliers[m] * betFactor;
-                    lines.Add($"<color=#FFC700>X3</color>   {payout.ToString("0.###")}");
+                    int matchCount = 5 - m;
+                    lines.Add($"<color=#FFC700>{matchCount}x</color>   {payout.ToString("0.###")}");
                 }
 
                 infoText.text = string.Join("\n", lines);

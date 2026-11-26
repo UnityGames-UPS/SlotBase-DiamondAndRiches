@@ -233,6 +233,41 @@ public class UIManager : MonoBehaviour
     private double currentWinTypeCount;
     private System.Action onWinTypeCompleteCallback;
 
+    [Header("Free Games")]
+    [SerializeField] private GameObject freeGamesStartPanel;
+    [SerializeField] private TMP_Text freeGamesStartCountText;
+    [SerializeField] private GameObject freeGamesEndPanel;
+    [SerializeField] private TMP_Text freeGamesEndGameWinText;
+    [SerializeField] private TMP_Text freeGamesEndFeatureWinText;
+    [SerializeField] private TMP_Text freeGamesEndTotalWinText;
+    [SerializeField] private Button freeGamesStartButton;
+    [SerializeField] private Button freeGamesTakeButton;
+    [SerializeField] private Button freeGamesStartButtonPortrait;
+    [SerializeField] private Button freeGamesTakeButtonPortrait;
+    [SerializeField] private GameObject gameLogoObject;
+    [SerializeField] private GameObject freeGamesHeaderObject;
+    [SerializeField] private TMP_Text freeGamesHeaderCountText;
+    [Tooltip("Shown in the base game, hidden during Free Games (e.g. base frame/background)")]
+    [SerializeField] private GameObject[] baseGameOnlyObjects;
+    [Tooltip("Shown only during Free Games (e.g. Free Games frame/background)")]
+    [SerializeField] private GameObject[] freeGamesOnlyObjects;
+    [SerializeField] private CanvasGroup freeGamesFadeOverlay;
+    [SerializeField] private float freeGamesFadeDuration = 0.4f;
+    [SerializeField] private float freeGamesEndValueDelay = 0.6f;
+    [SerializeField] private float freeGamesAutoPressDelay = 5f;
+    [SerializeField] private float freeGamesIntroPanelDelay = 1.5f;
+    private Coroutine freeGamesFadeRoutine;
+    private Coroutine freeGamesEndRoutine;
+    private Coroutine freeGamesAutoPressRoutine;
+
+    [Header("Free Games Sprite Numbers")]
+    [Tooltip("Neon sheet (header + start panel count): sprite index for digits 0..9")]
+    [SerializeField] private int[] fgCountDigitSpriteIndex = { 8, 1, 2, 3, 0, 4, 6, 5, 7, 10 };
+    [Tooltip("Gold sheet (end panel values): sprite index for digits 0..9")]
+    [SerializeField] private int[] fgEndDigitSpriteIndex = { 9, 0, 1, 3, 2, 5, 6, 4, 7, 10 };
+    [SerializeField] private int fgEndDotSpriteIndex = 8;
+    [SerializeField] private int fgEndCommaSpriteIndex = 11;
+
 
 
     private void Awake()
@@ -315,6 +350,7 @@ public class UIManager : MonoBehaviour
         if (gameRulesPanel) gameRulesPanel.SetActive(false);
         if (guidePanel) guidePanel.SetActive(false);
         if (winTypePopupObject != null) winTypePopupObject.SetActive(false);
+        HideFreeGamesUIImmediate();
         UpdateTopBarVisibility();
         UpdatePingDisplay("-- ms");
     }
@@ -417,6 +453,10 @@ public class UIManager : MonoBehaviour
         }
 
         if (stopButton) stopButton.onClick.AddListener(OnStopButtonPressed);
+        if (freeGamesStartButton) freeGamesStartButton.onClick.AddListener(OnFreeGamesStartPressed);
+        if (freeGamesTakeButton) freeGamesTakeButton.onClick.AddListener(OnFreeGamesTakePressed);
+        if (freeGamesStartButtonPortrait) freeGamesStartButtonPortrait.onClick.AddListener(OnFreeGamesStartPressed);
+        if (freeGamesTakeButtonPortrait) freeGamesTakeButtonPortrait.onClick.AddListener(OnFreeGamesTakePressed);
         if (stopButtonPortrait) stopButtonPortrait.onClick.AddListener(OnStopButtonPressed);
 
         if (autoSpinStopButton)
@@ -553,10 +593,11 @@ public class UIManager : MonoBehaviour
 
         SetSpinStopButtonStates(isSpinningState: true, isInteractable: true);
         SetBetControlsEnabled(false);
-        SetButtonInteractable(settingsOpenButton, settingsOpenButtonPortrait, true);
+        bool inFreeGames = gameManager.isInFreeSpins;
+        SetButtonInteractable(settingsOpenButton, settingsOpenButtonPortrait, !inFreeGames);
 
         UpdateBalanceDisplay();
-        UpdateWinDisplay(0);
+        if (!inFreeGames) UpdateWinDisplay(0);
 
         CloseAutoPlayPanelImmediate();
     }
@@ -600,7 +641,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    internal void TriggerWinTypePopup(double winAmount, double totalBetAmount, System.Action onComplete = null)
+    internal void TriggerWinTypePopup(double winAmount, double totalBetAmount, System.Action onComplete = null, bool forceShow = false)
     {
         double totalBet = totalBetAmount > 0 ? totalBetAmount : (gameManager != null ? gameManager.currentBetAmount : 0.01);
         double multiplier = winAmount / totalBet;
@@ -612,7 +653,7 @@ public class UIManager : MonoBehaviour
             return;
         }
 
-        if (multiplier < bigWinThreshold)
+        if (!forceShow && multiplier < bigWinThreshold)
         {
             onComplete?.Invoke();
             return;
@@ -623,18 +664,8 @@ public class UIManager : MonoBehaviour
         isWinTypeCounting = true;
         currentWinTypeCount = 0;
 
-        if (multiplier >= legendaryWinThreshold)
-        {
-            SetWinTitleActive(legendaryWinTitleObject);
-        }
-        else if (multiplier >= megaWinThreshold)
-        {
-            SetWinTitleActive(megaWinTitleObject);
-        }
-        else
-        {
-            SetWinTitleActive(bigWinTitleObject);
-        }
+        // This game only has a Big Win title (no Mega / Legendary)
+        SetWinTitleActive(bigWinTitleObject);
 
         if (winTypeWinText != null)
         {
@@ -802,6 +833,11 @@ public class UIManager : MonoBehaviour
         });
     }
 
+    internal void ShowFreeGamesBigWin(double totalWin, System.Action onComplete)
+    {
+        TriggerWinTypePopup(totalWin, 0, onComplete, true);
+    }
+
     internal void TriggerBigWinPopup(SpinResult result, System.Action onComplete = null)
     {
         if (result == null)
@@ -839,10 +875,293 @@ public class UIManager : MonoBehaviour
 
     #endregion
 
+    #region Free Games
+
+    internal void ShowFreeGamesIntro(int spinsAwarded)
+    {
+        CloseAutoPlayPanelImmediate();
+        if (isSettingsPanelOpen) CloseSettingsPanelImmediate();
+        SetFreeGamesControlsLocked(true);
+
+        SetButtonActive(spinButton, spinButtonPortrait, false);
+        SetButtonActive(stopButton, stopButtonPortrait, false);
+        SetButtonActive(autoSpinStopButton, autoSpinStopButtonPortrait, false);
+
+        if (freeGamesStartCountText) freeGamesStartCountText.text = FormatCountSprites(spinsAwarded);
+        if (freeGamesHeaderCountText) freeGamesHeaderCountText.text = FormatCountSprites(spinsAwarded);
+
+        if (freeGamesStartPanel)
+        {
+            freeGamesStartPanel.SetActive(true);
+            freeGamesStartPanel.transform.DOKill();
+            freeGamesStartPanel.transform.localScale = Vector3.zero;
+            freeGamesStartPanel.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
+        }
+
+        freeGamesFadeRoutine = StartCoroutine(FreeGamesIntroSequence());
+    }
+
+    private IEnumerator FreeGamesIntroSequence()
+    {
+        yield return new WaitForSeconds(freeGamesIntroPanelDelay);
+        yield return FreeGamesFadeSwap(true, null);
+        SetButtonActive(freeGamesStartButton, freeGamesStartButtonPortrait, true);
+        SetButtonInteractable(freeGamesStartButton, freeGamesStartButtonPortrait, true);
+        freeGamesFadeRoutine = null;
+        StartFreeGamesAutoPress(OnFreeGamesStartPressed);
+    }
+
+    private void OnFreeGamesStartPressed()
+    {
+        if (!IsEitherButtonShown(freeGamesStartButton, freeGamesStartButtonPortrait)) return;
+        StopFreeGamesAutoPress();
+        AudioManager.Instance?.PlayButton();
+        SetButtonActive(freeGamesStartButton, freeGamesStartButtonPortrait, false);
+        if (freeGamesStartPanel) freeGamesStartPanel.SetActive(false);
+        SetSpinStopButtonStates(isSpinningState: false, isInteractable: false);
+        gameManager.BeginFreeSpins();
+    }
+
+    internal void UpdateFreeGamesCounter(int spinsRemaining)
+    {
+        if (freeGamesHeaderCountText) freeGamesHeaderCountText.text = FormatCountSprites(Mathf.Max(0, spinsRemaining));
+    }
+
+    internal void ShowFreeGamesRetrigger(int spinsAdded)
+    {
+        if (freeGamesStartCountText) freeGamesStartCountText.text = FormatCountSprites(spinsAdded);
+        if (freeGamesStartPanel)
+        {
+            freeGamesStartPanel.SetActive(true);
+            freeGamesStartPanel.transform.DOKill();
+            freeGamesStartPanel.transform.localScale = Vector3.zero;
+            freeGamesStartPanel.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
+        }
+    }
+
+    internal void HideFreeGamesRetrigger()
+    {
+        if (freeGamesStartPanel)
+        {
+            freeGamesStartPanel.transform.DOKill();
+            freeGamesStartPanel.transform.localScale = Vector3.one;
+            freeGamesStartPanel.SetActive(false);
+        }
+    }
+
+    internal void OnFreeGamesSpinStopped(double winShown)
+    {
+        UpdateWinDisplay(winShown);
+        SetSpinStopButtonStates(isSpinningState: false, isInteractable: false);
+    }
+
+    internal void ShowFreeGamesEnd(double gameWin, double featureWin, double totalWin)
+    {
+        UpdateFreeGamesCounter(0);
+        UpdateWinDisplay(totalWin);
+        freeGamesEndRoutine = StartCoroutine(FreeGamesEndSequence(gameWin, featureWin, totalWin));
+    }
+
+    private IEnumerator FreeGamesEndSequence(double gameWin, double featureWin, double totalWin)
+    {
+        HideFreeGamesEndValue(freeGamesEndGameWinText);
+        HideFreeGamesEndValue(freeGamesEndFeatureWinText);
+        HideFreeGamesEndValue(freeGamesEndTotalWinText);
+
+        if (freeGamesEndPanel)
+        {
+            freeGamesEndPanel.SetActive(true);
+            freeGamesEndPanel.transform.DOKill();
+            freeGamesEndPanel.transform.localScale = Vector3.zero;
+            freeGamesEndPanel.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
+        }
+
+        yield return new WaitForSeconds(freeGamesEndValueDelay);
+        ShowFreeGamesEndValue(freeGamesEndGameWinText, gameWin);
+        yield return new WaitForSeconds(freeGamesEndValueDelay);
+        ShowFreeGamesEndValue(freeGamesEndFeatureWinText, featureWin);
+        yield return new WaitForSeconds(freeGamesEndValueDelay);
+        ShowFreeGamesEndValue(freeGamesEndTotalWinText, totalWin);
+        yield return new WaitForSeconds(freeGamesEndValueDelay);
+
+        SetButtonActive(spinButton, spinButtonPortrait, false);
+        SetButtonActive(stopButton, stopButtonPortrait, false);
+        SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, true);
+        SetButtonInteractable(freeGamesTakeButton, freeGamesTakeButtonPortrait, true);
+
+        freeGamesEndRoutine = null;
+        StartFreeGamesAutoPress(OnFreeGamesTakePressed);
+    }
+
+    private void ShowFreeGamesEndValue(TMP_Text t, double value)
+    {
+        if (t == null) return;
+        t.text = FormatEndValueSprites(value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        t.gameObject.SetActive(true);
+        t.transform.DOKill();
+        t.transform.localScale = Vector3.zero;
+        t.transform.DOScale(1f, 0.25f).SetEase(Ease.OutBack);
+    }
+
+    private string FormatCountSprites(int count)
+    {
+        return FormatSpriteNumber(count.ToString(), fgCountDigitSpriteIndex, -1, -1);
+    }
+
+    private string FormatEndValueSprites(string plain)
+    {
+        return FormatSpriteNumber(plain, fgEndDigitSpriteIndex, fgEndDotSpriteIndex, fgEndCommaSpriteIndex);
+    }
+
+    private string FormatSpriteNumber(string plain, int[] digitMap, int dotIndex, int commaIndex)
+    {
+        if (string.IsNullOrEmpty(plain) || digitMap == null || digitMap.Length < 10) return plain;
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in plain)
+        {
+            if (c >= '0' && c <= '9') sb.Append("<sprite=").Append(digitMap[c - '0']).Append('>');
+            else if (c == '.' && dotIndex >= 0) sb.Append("<sprite=").Append(dotIndex).Append('>');
+            else if (c == ',' && commaIndex >= 0) sb.Append("<sprite=").Append(commaIndex).Append('>');
+            else sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    private void HideFreeGamesEndValue(TMP_Text t)
+    {
+        if (t == null) return;
+        t.transform.DOKill();
+        t.transform.localScale = Vector3.one;
+        t.gameObject.SetActive(false);
+    }
+
+    private void OnFreeGamesTakePressed()
+    {
+        if (!IsEitherButtonShown(freeGamesTakeButton, freeGamesTakeButtonPortrait)) return;
+        StopFreeGamesAutoPress();
+        AudioManager.Instance?.PlayButton();
+        SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, false);
+        if (freeGamesEndPanel) freeGamesEndPanel.SetActive(false);
+        freeGamesFadeRoutine = StartCoroutine(FreeGamesFadeSwap(false, () => gameManager.FinishFreeGames()));
+    }
+
+    private void StartFreeGamesAutoPress(System.Action pressAction)
+    {
+        StopFreeGamesAutoPress();
+        if (pressAction == null) return;
+        freeGamesAutoPressRoutine = StartCoroutine(FreeGamesAutoPress(pressAction));
+    }
+
+    private IEnumerator FreeGamesAutoPress(System.Action pressAction)
+    {
+        yield return new WaitForSeconds(freeGamesAutoPressDelay);
+        freeGamesAutoPressRoutine = null;
+        pressAction?.Invoke();
+    }
+
+    private bool IsEitherButtonShown(Button landscape, Button portrait)
+    {
+        return (landscape != null && landscape.gameObject.activeSelf) || (portrait != null && portrait.gameObject.activeSelf);
+    }
+
+    private void StopFreeGamesAutoPress()
+    {
+        if (freeGamesAutoPressRoutine != null)
+        {
+            StopCoroutine(freeGamesAutoPressRoutine);
+            freeGamesAutoPressRoutine = null;
+        }
+    }
+
+    internal void OnFreeGamesFinished(double totalWin)
+    {
+        SetFreeGamesControlsLocked(false);
+        UpdateBalanceDisplay();
+        UpdateWinDisplay(totalWin);
+        SetSpinStopButtonStates(isSpinningState: false, isInteractable: true);
+    }
+
+    private void SetFreeGamesControlsLocked(bool locked)
+    {
+        SetBetControlsEnabled(!locked);
+        SetButtonInteractable(settingsOpenButton, settingsOpenButtonPortrait, !locked);
+    }
+
+    private IEnumerator FreeGamesFadeSwap(bool toFreeGames, System.Action onDone)
+    {
+        if (freeGamesFadeOverlay != null)
+        {
+            freeGamesFadeOverlay.gameObject.SetActive(true);
+            freeGamesFadeOverlay.blocksRaycasts = true;
+            freeGamesFadeOverlay.DOKill();
+            freeGamesFadeOverlay.alpha = 0f;
+            yield return freeGamesFadeOverlay.DOFade(1f, freeGamesFadeDuration).WaitForCompletion();
+        }
+
+        SetFreeGamesVisuals(toFreeGames);
+
+        if (freeGamesFadeOverlay != null)
+        {
+            yield return freeGamesFadeOverlay.DOFade(0f, freeGamesFadeDuration).WaitForCompletion();
+            freeGamesFadeOverlay.blocksRaycasts = false;
+            freeGamesFadeOverlay.gameObject.SetActive(false);
+        }
+
+        onDone?.Invoke();
+    }
+
+    private void SetFreeGamesVisuals(bool freeGames)
+    {
+        if (gameLogoObject) gameLogoObject.SetActive(!freeGames);
+        if (freeGamesHeaderObject) freeGamesHeaderObject.SetActive(freeGames);
+        if (baseGameOnlyObjects != null)
+        {
+            foreach (var go in baseGameOnlyObjects) if (go) go.SetActive(!freeGames);
+        }
+        if (freeGamesOnlyObjects != null)
+        {
+            foreach (var go in freeGamesOnlyObjects) if (go) go.SetActive(freeGames);
+        }
+    }
+
+    internal void ResetFreeGamesUI()
+    {
+        StopFreeGamesAutoPress();
+        if (freeGamesFadeRoutine != null) { StopCoroutine(freeGamesFadeRoutine); freeGamesFadeRoutine = null; }
+        if (freeGamesEndRoutine != null) { StopCoroutine(freeGamesEndRoutine); freeGamesEndRoutine = null; }
+        if (freeGamesStartPanel) freeGamesStartPanel.transform.DOKill();
+        if (freeGamesEndPanel) freeGamesEndPanel.transform.DOKill();
+        if (freeGamesFadeOverlay != null) freeGamesFadeOverlay.DOKill();
+
+        HideFreeGamesUIImmediate();
+        SetFreeGamesControlsLocked(false);
+        SetSpinStopButtonStates(isSpinningState: false, isInteractable: true);
+        UpdateBalanceDisplay();
+    }
+
+    private void HideFreeGamesUIImmediate()
+    {
+        SetFreeGamesVisuals(false);
+        if (freeGamesStartPanel) freeGamesStartPanel.SetActive(false);
+        if (freeGamesEndPanel) freeGamesEndPanel.SetActive(false);
+        SetButtonActive(freeGamesStartButton, freeGamesStartButtonPortrait, false);
+        SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, false);
+        if (freeGamesFadeOverlay != null)
+        {
+            freeGamesFadeOverlay.alpha = 0f;
+            freeGamesFadeOverlay.blocksRaycasts = false;
+            freeGamesFadeOverlay.gameObject.SetActive(false);
+        }
+    }
+
+    #endregion
+
     #region Spin Button
 
     private void OnSpinButtonPressed()
     {
+        if (gameManager.isInFreeSpins) return;
+
         if (gameManager.isAutoPlaying)
         {
             AudioManager.Instance?.PlayAutoplayStop();
@@ -1401,6 +1720,7 @@ public class UIManager : MonoBehaviour
 
     internal void UpdateBalanceDisplay()
     {
+        if (gameManager.isInFreeSpins) return;
         SetTMPText(balanceText, balanceTextPortrait, "BALANCE : " + FormatAmount(gameManager.playerData.balance));
     }
 

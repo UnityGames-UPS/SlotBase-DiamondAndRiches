@@ -138,6 +138,14 @@ internal class FreeGamesFeature
     public bool enabled;
     public double payMultiplier;
     public int maxTotalFreeGames;
+
+    // SL-DAR game:init fields
+    public bool retrigger;
+    public double multiplier;
+    public int spinsCount;
+    public int maxFreeSpins;
+    public int triggerCount;
+    public int retriggerSpinsCount;
 }
 
 [Serializable]
@@ -212,6 +220,7 @@ internal class ServerPayload
     public bool isRoundOver;
     public double totalRoundWin;
     public double netReturnRatio;
+    public double totalBetAmount;
     public List<ServerWaysWin> waysWins;
     public ServerMoneyBagResult moneyBag;
     public ServerFreeGamesResult freeGames;
@@ -281,9 +290,12 @@ internal class ServerMoneyBagResultDetail
 internal class ServerFreeGamesResult
 {
     public bool triggered;
-    public int totalAwarded;
-    public int played;
-    public double totalFreeGamesWin;
+    public bool retriggered;
+    public bool active;
+    public int spinsRemaining;
+    public int totalSpins;
+    public double totalWinCash;
+    public double multiplier;
 }
 
 [Serializable]
@@ -325,6 +337,13 @@ internal class GameConfig
     public int maxWinMultiplier = 10000;
     public int minWinMultiplier = 10;
     public int initialFreeSpins = 12;
+    public bool freeGamesEnabled;
+    public bool freeGamesRetrigger;
+    public double freeGamesMultiplier = 1;
+    public int freeGamesSpinsCount;
+    public int freeGamesMaxSpins;
+    public int freeGamesTriggerCount = 3;
+    public int freeGamesRetriggerSpinsCount;
     public ExtraSpinsData extraSpinsData;
 
     public ScatterFeature scatterFeature;
@@ -375,6 +394,8 @@ internal class SpinResult
     public int serverTotalSpins;
     public double serverTotalRoundWin;
     public bool isRoundOver;
+    public bool isRetriggered;
+    public double totalBetAmount;
 
     public MoneyBagResultData moneyBagData;
 }
@@ -499,11 +520,12 @@ internal static class InitDataConverter
                 {
                     id = serverSymbol.id,
                     name = serverSymbol.name,
-                    group = serverSymbol.group,
+                    group = !string.IsNullOrEmpty(serverSymbol.group) ? serverSymbol.group : serverSymbol.description,
                     multipliers = new List<double>(),
                     isWild = isWildSymbol,
                     isScatter = isScatterSymbol,
-                    minMatch = serverSymbol.minMatch > 0 ? serverSymbol.minMatch : 3
+                    minMatch = serverSymbol.minMatch > 0 ? serverSymbol.minMatch
+                        : (serverSymbol.multiplier != null && serverSymbol.multiplier.Count > 0 ? Math.Max(1, config.reelCount - serverSymbol.multiplier.Count + 1) : 3)
                 };
 
                 if (serverSymbol.multiplier != null && serverSymbol.multiplier.Count > 0)
@@ -533,7 +555,15 @@ internal static class InitDataConverter
 
             if (serverData.features.freeGames != null)
             {
-                config.initialFreeSpins = serverData.features.freeGames.maxTotalFreeGames;
+                var fgf = serverData.features.freeGames;
+                config.initialFreeSpins = fgf.spinsCount > 0 ? fgf.spinsCount : fgf.maxTotalFreeGames;
+                config.freeGamesEnabled = fgf.enabled;
+                config.freeGamesRetrigger = fgf.retrigger;
+                config.freeGamesMultiplier = fgf.multiplier > 0 ? fgf.multiplier : (fgf.payMultiplier > 0 ? fgf.payMultiplier : 1);
+                config.freeGamesSpinsCount = fgf.spinsCount;
+                config.freeGamesMaxSpins = fgf.maxFreeSpins;
+                config.freeGamesTriggerCount = fgf.triggerCount > 0 ? fgf.triggerCount : 3;
+                config.freeGamesRetriggerSpinsCount = fgf.retriggerSpinsCount;
             }
         }
 
@@ -568,11 +598,13 @@ internal static class InitDataConverter
 
         if (serverResponse.payload?.freeGames != null)
         {
-            spinsRemaining = serverResponse.payload.freeGames.totalAwarded - serverResponse.payload.freeGames.played;
-            spinsUsed = serverResponse.payload.freeGames.played;
-            totalSpins = serverResponse.payload.freeGames.totalAwarded;
-            totalRoundWin = serverResponse.payload.freeGames.totalFreeGamesWin;
-            isRoundOver = serverResponse.payload.freeGames.played >= serverResponse.payload.freeGames.totalAwarded && serverResponse.payload.freeGames.totalAwarded > 0;
+            var fg = serverResponse.payload.freeGames;
+            spinsRemaining = fg.spinsRemaining;
+            totalSpins = fg.totalSpins;
+            spinsUsed = Math.Max(0, fg.totalSpins - fg.spinsRemaining);
+            totalRoundWin = fg.totalWinCash;
+            isRoundOver = fg.totalSpins > 0 && fg.spinsRemaining == 0;
+            UnityEngine.Debug.Log($"[FG] triggered={fg.triggered} active={fg.active} remaining={fg.spinsRemaining}/{fg.totalSpins} used={spinsUsed} totalWinCash={fg.totalWinCash} x{fg.multiplier} roundOver={isRoundOver} retriggered={fg.retriggered}");
         }
         else if (serverResponse.payload != null)
         {
@@ -644,8 +676,8 @@ internal static class InitDataConverter
                 ? new FreeSpinData
                 {
                     isTriggered = true,
-                    spinsAwarded = serverResponse.payload.freeGames.totalAwarded,
-                    remainingSpins = serverResponse.payload.freeGames.totalAwarded - serverResponse.payload.freeGames.played,
+                    spinsAwarded = serverResponse.payload.freeGames.totalSpins,
+                    remainingSpins = serverResponse.payload.freeGames.spinsRemaining,
                     isBought = false
                 }
                 : null,
@@ -668,6 +700,8 @@ internal static class InitDataConverter
             serverTotalSpins = totalSpins,
             serverTotalRoundWin = totalRoundWin,
             isRoundOver = isRoundOver,
+            isRetriggered = serverResponse.payload?.freeGames != null && serverResponse.payload.freeGames.retriggered,
+            totalBetAmount = serverResponse.payload != null ? serverResponse.payload.totalBetAmount : 0,
 
             moneyBagData = (serverResponse.payload?.moneyBag != null && serverResponse.payload.moneyBag.triggered && serverResponse.payload.moneyBag.result != null)
                 ? new MoneyBagResultData

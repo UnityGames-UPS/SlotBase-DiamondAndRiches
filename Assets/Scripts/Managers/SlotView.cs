@@ -73,6 +73,8 @@ public class SlotView : MonoBehaviour
 
     [Header("Win Animation Settings")]
     [SerializeField] private float winSymbolLoopDuration = 1.2f;
+    [Tooltip("Scale of the animated symbol image per symbol id (element 0 = id 0 ... element 12 = id 12). 1 = no change.")]
+    [SerializeField] private float[] winAnimSymbolScale = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
 
     [Header("Static Symbol Win Pulse (Red7 / Blue7)")]
     [SerializeField] private float staticSymbolBoxScale = 0.7f;
@@ -81,6 +83,21 @@ public class SlotView : MonoBehaviour
 
     [Header("Phase 1 Total Win Presentation")]
     [SerializeField] private TMPro.TMP_Text phase1TotalWinText;
+
+    [Header("Win Line Cycle")]
+    [Tooltip("Line1..Line15 under Winlines, in order (element 0 = Line1)")]
+    [SerializeField] private GameObject[] paylineObjects = new GameObject[15];
+    [SerializeField] private TMPro.TMP_Text winLineTextUp;
+    [SerializeField] private TMPro.TMP_Text winLineTextDown;
+    [SerializeField] private float phase1Duration = 1.5f;
+    [SerializeField] private float lineCycleDuration = 1f;
+    [SerializeField] private int lineCycleCount = 2;
+
+    [Header("Win Number Sprites (index in the TMP sprite asset)")]
+    [Tooltip("Element 0 = sprite index for digit 0, element 9 = digit 9")]
+    [SerializeField] private int[] winDigitSpriteIndex = { 5, 0, 1, 6, 2, 7, 8, 3, 9, 10 };
+    [SerializeField] private int winDotSpriteIndex = 4;
+    [SerializeField] private int winCommaSpriteIndex = 12;
 
     [Header("Win Animation Objects — Col 0..4  (each has 2 rows, contains ImageAnimation component)")]
     [SerializeField] private GameObject winAnimationParent;
@@ -180,6 +197,7 @@ public class SlotView : MonoBehaviour
         DisableColumns(winAnimationColumns);
         if (winAnimationParent) winAnimationParent.SetActive(false);
         HidePhase1TotalWinText(false);
+        HideWinLineCycleVisuals();
         if (symbolInfoCard) symbolInfoCard.HideCard();
         AudioManager.Instance?.StopReelSpinLoop();
     }
@@ -867,11 +885,12 @@ public class SlotView : MonoBehaviour
             yield break;
         }
 
-        ShowPhase1TotalWin(totalWinAmount);
+        bool inFreeGames = gameManager != null && gameManager.isInFreeSpins;
+        if (!inFreeGames) ShowPhase1TotalWin(totalWinAmount);
 
         AudioManager.Instance?.PlayWinLinePhase1Start();
 
-        bool isAutoPlaying = (gameManager != null && gameManager.isAutoPlaying && !gameManager.IsSpecialWinPending);
+        bool isAutoPlaying = (gameManager != null && (gameManager.isAutoPlaying || inFreeGames) && !gameManager.IsSpecialWinPending);
 
         if (isAutoPlaying)
         {
@@ -885,7 +904,80 @@ public class SlotView : MonoBehaviour
         {
             StartContinuousWinAnimation(flatPositions);
             onComplete?.Invoke();
+            yield return RunWinLineCycle(winLines, flatPositions, totalWinAmount);
         }
+    }
+
+    private IEnumerator RunWinLineCycle(List<WinLine> winLines, HashSet<int> allPositions, double totalWinAmount)
+    {
+        yield return new WaitForSeconds(phase1Duration);
+
+        List<WinLine> cycleLines = new List<WinLine>();
+        foreach (var line in winLines)
+        {
+            if (line != null && line.positions != null && line.positions.Count > 0)
+                cycleLines.Add(line);
+        }
+        if (cycleLines.Count == 0) yield break;
+
+        for (int cycle = 0; cycle < lineCycleCount; cycle++)
+        {
+            foreach (var line in cycleLines)
+            {
+                KillWinTweens(false);
+                StartContinuousWinAnimation(line.positions);
+                ShowWinLineCycleVisuals(line);
+                yield return new WaitForSeconds(lineCycleDuration);
+            }
+        }
+
+        KillWinTweens(false);
+        StartContinuousWinAnimation(allPositions);
+        ShowPhase1TotalWin(totalWinAmount);
+    }
+
+    private void ShowWinLineCycleVisuals(WinLine line)
+    {
+        int lineIndex = line.lineId;
+
+        if (paylineObjects != null && lineIndex >= 0 && lineIndex < paylineObjects.Length && paylineObjects[lineIndex] != null)
+            paylineObjects[lineIndex].SetActive(true);
+
+        TMPro.TMP_Text text = phase1TotalWinText;
+        var paylines = (gameManager != null && gameManager.gameConfig != null) ? gameManager.gameConfig.paylines : null;
+        if (lineIndex >= 0 && paylines != null && lineIndex < paylines.Count && paylines[lineIndex] != null && paylines[lineIndex].Count > 2)
+        {
+            int row = paylines[lineIndex][2];
+            if (row == 0 && winLineTextUp != null) text = winLineTextUp;
+            else if (row == 2 && winLineTextDown != null) text = winLineTextDown;
+        }
+
+        if (text != null)
+        {
+            text.text = FormatPigSpriteText(line.winAmount);
+            AnimateTextScaleAppear(text.transform);
+        }
+    }
+
+    private void HideWinLineCycleVisuals()
+    {
+        if (paylineObjects != null)
+        {
+            foreach (var go in paylineObjects)
+            {
+                if (go != null) go.SetActive(false);
+            }
+        }
+        HideCycleText(winLineTextUp);
+        HideCycleText(winLineTextDown);
+    }
+
+    private void HideCycleText(TMPro.TMP_Text t)
+    {
+        if (t == null) return;
+        t.transform.DOKill();
+        t.transform.localScale = Vector3.one;
+        t.gameObject.SetActive(false);
     }
 
     private void ApplyWinBoxScale(GameObject animGO, Image symbolImage)
@@ -894,6 +986,17 @@ public class SlotView : MonoBehaviour
         if (!winBoxBaseScales.ContainsKey(animGO)) winBoxBaseScales[animGO] = animGO.transform.localScale;
         float s = symbolImage.rectTransform.localScale.x;
         animGO.transform.localScale = winBoxBaseScales[animGO] * s;
+    }
+
+    private void ApplyWinAnimSymbolScale(GameObject animGO, ImageAnimation imageAnim, int symbolId)
+    {
+        if (animGO == null || imageAnim == null) return;
+        // Only scale the animated image when it is a child of the win cell (so the border next to it keeps its size)
+        if (imageAnim.transform == animGO.transform) return;
+        float s = 1f;
+        if (winAnimSymbolScale != null && symbolId >= 0 && symbolId < winAnimSymbolScale.Length && winAnimSymbolScale[symbolId] > 0f)
+            s = winAnimSymbolScale[symbolId];
+        imageAnim.transform.localScale = new Vector3(s, s, 1f);
     }
 
     private void PlayStaticWinPulse(GameObject animGO, ImageAnimation imageAnim, Image symbolImage, bool loop)
@@ -973,7 +1076,7 @@ public class SlotView : MonoBehaviour
             var animGO = WinBox(winAnimationColumns, col, row);
             if (animGO == null) continue;
 
-            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>();
+            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>(true);
             if (imageAnim == null) continue;
 
             if (currentDisplayMatrix == null || col >= currentDisplayMatrix.Count || row >= currentDisplayMatrix[col].Count) continue;
@@ -996,6 +1099,7 @@ public class SlotView : MonoBehaviour
 
             animGO.SetActive(true);
             ApplyWinBoxScale(animGO, symbolImage);
+            ApplyWinAnimSymbolScale(animGO, imageAnim, symbolId);
             Image animRenderer = imageAnim.rendererDelegate != null ? imageAnim.rendererDelegate : imageAnim.GetComponent<Image>();
             if (animRenderer == null && animGO != null) animRenderer = animGO.GetComponentInChildren<Image>();
             if (animRenderer != null)
@@ -1095,7 +1199,7 @@ public class SlotView : MonoBehaviour
             var animGO = WinBox(winAnimationColumns, col, row);
             if (animGO == null) continue;
 
-            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>();
+            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>(true);
             if (imageAnim == null) continue;
 
             if (currentDisplayMatrix == null || col >= currentDisplayMatrix.Count || row >= currentDisplayMatrix[col].Count) continue;
@@ -1119,6 +1223,7 @@ public class SlotView : MonoBehaviour
 
             animGO.SetActive(true);
             ApplyWinBoxScale(animGO, symbolImage);
+            ApplyWinAnimSymbolScale(animGO, imageAnim, symbolId);
             Image animRenderer = imageAnim.rendererDelegate != null ? imageAnim.rendererDelegate : imageAnim.GetComponent<Image>();
             if (animRenderer == null && animGO != null) animRenderer = animGO.GetComponentInChildren<Image>();
             if (animRenderer != null)
@@ -1176,18 +1281,18 @@ public class SlotView : MonoBehaviour
         }
     }
 
-    // Digit -> sprite index in the win-number sprite asset. Do not regenerate, re-slice or reorder that asset.
-    private static readonly int[] pigDigitSprite = { 2, 0, 1, 3, 4, 5, 7, 6, 10, 11 };
-
-    private static string FormatPigSpriteText(double amount)
+    // Digit -> sprite index comes from the Inspector (Win Number Sprites). Update it there if the sprite asset changes.
+    private string FormatPigSpriteText(double amount)
     {
         string input = amount.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         var sb = new System.Text.StringBuilder();
         foreach (char c in input)
         {
-            if (c >= '0' && c <= '9') sb.Append("<sprite=").Append(pigDigitSprite[c - '0']).Append(">");
-            else if (c == '.') sb.Append("<sprite=8>");
-            else if (c == ',') sb.Append("<sprite=9>");
+            int d = c - '0';
+            if (c >= '0' && c <= '9' && winDigitSpriteIndex != null && d < winDigitSpriteIndex.Length)
+                sb.Append("<sprite=").Append(winDigitSpriteIndex[d]).Append(">");
+            else if (c == '.') sb.Append("<sprite=").Append(winDotSpriteIndex).Append(">");
+            else if (c == ',') sb.Append("<sprite=").Append(winCommaSpriteIndex).Append(">");
             else sb.Append(c);
         }
         return sb.ToString();
@@ -1277,7 +1382,7 @@ public class SlotView : MonoBehaviour
                     {
                         if (animGO != null)
                         {
-                            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>();
+                            ImageAnimation imageAnim = animGO.GetComponentInChildren<ImageAnimation>(true);
                             if (imageAnim != null)
                             {
                                 imageAnim.onLoopComplete = null;
@@ -1305,6 +1410,7 @@ public class SlotView : MonoBehaviour
         if (winAnimationParent) winAnimationParent.SetActive(false);
         HideAllWinLineTexts();
         HidePhase1TotalWinText(false);
+        HideWinLineCycleVisuals();
 
         foreach (var reel in reelImagesList)
         {
