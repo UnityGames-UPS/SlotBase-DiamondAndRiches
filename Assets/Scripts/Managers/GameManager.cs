@@ -69,7 +69,6 @@ public class GameManager : MonoBehaviour
 
     internal void OnInitDataReceived(GameConfig config, PlayerData player, List<List<int>> initialMatrix)
     {
-      
         gameConfig = config;
         playerData = player;
         currentBetIndex = playerData.currentBetIndex;
@@ -424,12 +423,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-
-
-
-
-
-
     private IEnumerator DelayBeforeNextRound()
     {
         float delayTime = currentSpinSpeed == SpinSpeed.QuickSpin ? 0.3f : 0.5f;
@@ -470,15 +463,6 @@ public class GameManager : MonoBehaviour
                 shownRemaining -= added;
             }
             uiManager.UpdateFreeGamesCounter(shownRemaining);
-        }
-
-        if (result.winLines != null)
-        {
-            for (int i = 0; i < result.winLines.Count; i++)
-            {
-                var line = result.winLines[i];
-
-            }
         }
     }
 
@@ -722,8 +706,6 @@ public class GameManager : MonoBehaviour
 
     #endregion
 
-
-
     #region Auto Play
 
     internal void StartAutoPlay(int rounds)
@@ -754,8 +736,6 @@ public class GameManager : MonoBehaviour
     }
 
     #endregion
-
-
 
     #region Connection Events
 

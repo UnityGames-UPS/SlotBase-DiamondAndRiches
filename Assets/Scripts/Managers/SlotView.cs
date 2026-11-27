@@ -76,7 +76,7 @@ public class SlotView : MonoBehaviour
     [Tooltip("Scale of the animated symbol image per symbol id (element 0 = id 0 ... element 12 = id 12). 1 = no change.")]
     [SerializeField] private float[] winAnimSymbolScale = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
 
-    [Header("Static Symbol Win Pulse (Red7 / Blue7)")]
+    [Header("Static Symbol Win Pulse (fallback when a symbol has no win animation frames)")]
     [SerializeField] private float staticSymbolBoxScale = 0.7f;
     [SerializeField] private float staticPulseAmount = 1.08f;
     [SerializeField] private float staticPulseLegDuration = 0.5f;
@@ -99,7 +99,7 @@ public class SlotView : MonoBehaviour
     [SerializeField] private int winDotSpriteIndex = 4;
     [SerializeField] private int winCommaSpriteIndex = 12;
 
-    [Header("Win Animation Objects — Col 0..4  (each has 2 rows, contains ImageAnimation component)")]
+    [Header("Win Animation Objects — Col 0..4  (each has 3 rows, contains ImageAnimation component)")]
     [SerializeField] private GameObject winAnimationParent;
     [Tooltip("GameObject references for win animations. Each should have an ImageAnimation component attached.")]
     [SerializeField] private ColumnOverlays[] winAnimationColumns = new ColumnOverlays[5];
@@ -895,7 +895,7 @@ public class SlotView : MonoBehaviour
         if (isAutoPlaying)
         {
             yield return StartCoroutine(AnimateWinPositionsSingleLoop(flatPositions));
-            HideWinHolder();                       // <-- new line
+            HideWinHolder();
             HidePhase1TotalWinText(true);
             yield return new WaitForSeconds(0.15f);
             onComplete?.Invoke();
@@ -954,7 +954,7 @@ public class SlotView : MonoBehaviour
 
         if (text != null)
         {
-            text.text = FormatPigSpriteText(line.winAmount);
+            text.text = FormatWinSpriteText(line.winAmount);
             AnimateTextScaleAppear(text.transform);
         }
     }
@@ -1248,41 +1248,17 @@ public class SlotView : MonoBehaviour
         }
     }
 
-    private void HideAllWinLineTexts()
-    {
-        if (reelImagesList == null) return;
-        foreach (var reel in reelImagesList)
-        {
-            if (reel.images != null)
-            {
-                foreach (var image in reel.images)
-                {
-                    if (image != null)
-                    {
-                        Transform textTransform = image.transform.Find("WinLineText");
-                        if (textTransform != null)
-                        {
-                            textTransform.DOKill();
-                            textTransform.localScale = Vector3.one;
-                            textTransform.gameObject.SetActive(false);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private void ShowPhase1TotalWin(double totalWinAmount)
     {
         if (phase1TotalWinText != null)
         {
-            phase1TotalWinText.text = FormatPigSpriteText(totalWinAmount);
+            phase1TotalWinText.text = FormatWinSpriteText(totalWinAmount);
             AnimateTextScaleAppear(phase1TotalWinText.transform);
         }
     }
 
     // Digit -> sprite index comes from the Inspector (Win Number Sprites). Update it there if the sprite asset changes.
-    private string FormatPigSpriteText(double amount)
+    private string FormatWinSpriteText(double amount)
     {
         string input = amount.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         var sb = new System.Text.StringBuilder();
@@ -1408,7 +1384,6 @@ public class SlotView : MonoBehaviour
 
         DisableColumns(winAnimationColumns);
         if (winAnimationParent) winAnimationParent.SetActive(false);
-        HideAllWinLineTexts();
         HidePhase1TotalWinText(false);
         HideWinLineCycleVisuals();
 
@@ -1630,6 +1605,6 @@ public class ReelImages
 [System.Serializable]
 public class ColumnOverlays
 {
-    [Tooltip("Row 0 = top (Case 2) / middle (Case 1 y=6.5), Row 1 = bottom (Case 2)")]
+    [Tooltip("Row 0 = top, Row 1 = middle, Row 2 = bottom")]
     public GameObject[] rows = new GameObject[2];
 }

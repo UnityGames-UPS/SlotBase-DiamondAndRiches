@@ -156,26 +156,9 @@ public class UIManager : MonoBehaviour
     [Header("Guide Panel - Portrait")]
     [SerializeField] private Button guideOpenButtonPortrait;
 
-    [Header("Game Rules Dynamic Texts - 9 Symbols")]
+    [Header("Game Rules Dynamic Texts")]
     [SerializeField] private TMP_Text totalLineCountText;
     [SerializeField] private TMP_Text totalLineCountTextPortrait;
-    [SerializeField] private TMP_Text ruleRed3XText;
-    [SerializeField] private TMP_Text ruleBlue2XText;
-    [SerializeField] private TMP_Text ruleBlue7Text;
-    [SerializeField] private TMP_Text ruleWhite7Text;
-    [SerializeField] private TMP_Text ruleWhite7BarText;
-    [SerializeField] private TMP_Text ruleRed7Text;
-    [SerializeField] private TMP_Text ruleTripleBarText;
-    [SerializeField] private TMP_Text ruleDoubleBarText;
-    [SerializeField] private TMP_Text ruleSingleBarText;
-
-    [Header("Game Rules Dynamic Texts - Any Payouts")]
-    [SerializeField] private TMP_Text ruleAnyWildText;
-    [SerializeField] private TMP_Text ruleAny7Text;
-    [SerializeField] private TMP_Text ruleAnyBarText;
-    [SerializeField] private TMP_Text ruleAnyOneRed3XText;
-    [SerializeField] private TMP_Text ruleAnyOneBlue2XText;
-
 
     [Header("Ping Display")]
     [SerializeField] private TMP_Text pingText;
@@ -1794,28 +1777,6 @@ public class UIManager : MonoBehaviour
         if (gameManager == null || gameManager.gameConfig == null) return;
 
         SetTMPText(totalLineCountText, totalLineCountTextPortrait, gameManager.gameConfig.paylineCount.ToString());
-
-        SetRuleSymbolText(1, ruleRed3XText);      // Wild
-        SetRuleSymbolText(2, ruleBlue2XText);     // Red7
-        SetRuleSymbolText(3, ruleBlue7Text);      // Blue7
-        SetRuleSymbolText(4, ruleWhite7Text);     // TripleBar
-        SetRuleSymbolText(5, ruleWhite7BarText);  // DoubleBar
-        SetRuleSymbolText(6, ruleRed7Text);       // SingleBar
-
-        if (ruleTripleBarText != null) ruleTripleBarText.text = "";
-        if (ruleDoubleBarText != null) ruleDoubleBarText.text = "";
-        if (ruleSingleBarText != null) ruleSingleBarText.text = "";
-    }
-
-    private void SetRuleSymbolText(int symbolId, TMP_Text textComponent)
-    {
-        if (textComponent == null || gameManager.gameConfig.symbols == null) return;
-        var symbol = gameManager.gameConfig.symbols.Find(s => s.id == symbolId);
-        if (symbol != null && symbol.multipliers != null && symbol.multipliers.Count > 0)
-        {
-            double payout = symbol.multipliers[0];
-            textComponent.text = $"X{payout.ToString("0.###")}";
-        }
     }
 
     #endregion

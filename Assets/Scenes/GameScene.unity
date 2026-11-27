@@ -25954,20 +25954,6 @@ MonoBehaviour:
   guideOpenButtonPortrait: {fileID: 593848524}
   totalLineCountText: {fileID: 731576410}
   totalLineCountTextPortrait: {fileID: 760646805}
-  ruleRed3XText: {fileID: 0}
-  ruleBlue2XText: {fileID: 0}
-  ruleBlue7Text: {fileID: 0}
-  ruleWhite7Text: {fileID: 0}
-  ruleWhite7BarText: {fileID: 0}
-  ruleRed7Text: {fileID: 0}
-  ruleTripleBarText: {fileID: 0}
-  ruleDoubleBarText: {fileID: 0}
-  ruleSingleBarText: {fileID: 0}
-  ruleAnyWildText: {fileID: 0}
-  ruleAny7Text: {fileID: 0}
-  ruleAnyBarText: {fileID: 0}
-  ruleAnyOneRed3XText: {fileID: 0}
-  ruleAnyOneBlue2XText: {fileID: 0}
   pingText: {fileID: 758464196}
   pingTextPortrait: {fileID: 460680268}
   grandJackpotText: {fileID: 1039016733}
@@ -34864,7 +34850,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f521a04de7f494272a617b2719edd271, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SocketIOManager
-  testToken: 48759c2b54354d2d850b75b48e7d3ba6
+  testToken: 5df128840d2646cfbdfdeb96a5ab3048
   gameManager: {fileID: 1206269883}
   uiManager: {fileID: 885496184}
   popupManager: {fileID: 1363796882}

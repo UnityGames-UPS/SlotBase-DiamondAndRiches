@@ -20,22 +20,6 @@ internal class ScatterFeature
 }
 
 [Serializable]
-internal class AnyBarsPayoutFeature
-{
-    public double payout;
-    public bool enabled;
-    public string groupName;
-}
-
-[Serializable]
-internal class AnySevensGroupFeature
-{
-    public bool enabled;
-    public string groupName;
-    public double redBlue7Payout;
-}
-
-[Serializable]
 internal class WildSubstitutionFeature
 {
     public bool enabled;
@@ -118,8 +102,6 @@ internal class ServerFeatures
     public int minWinMultiplier;
 
     public ScatterFeature scatter;
-    public AnyBarsPayoutFeature anyBarsPayout;
-    public AnySevensGroupFeature anySevensGroup;
     public WildSubstitutionFeature wildSubstitution;
 }
 
@@ -347,8 +329,6 @@ internal class GameConfig
     public ExtraSpinsData extraSpinsData;
 
     public ScatterFeature scatterFeature;
-    public AnyBarsPayoutFeature anyBarsPayout;
-    public AnySevensGroupFeature anySevensGroup;
     public WildSubstitutionFeature wildSubstitution;
 }
 
@@ -543,8 +523,6 @@ internal static class InitDataConverter
         if (serverData?.features != null)
         {
             config.scatterFeature = serverData.features.scatter;
-            config.anyBarsPayout = serverData.features.anyBarsPayout;
-            config.anySevensGroup = serverData.features.anySevensGroup;
             config.wildSubstitution = serverData.features.wildSubstitution;
             config.betMultiplier = serverData.features.betMultiplier > 0 ? serverData.features.betMultiplier : 1;
             config.maxWinMultiplier = serverData.features.maxWinMultiplier;
