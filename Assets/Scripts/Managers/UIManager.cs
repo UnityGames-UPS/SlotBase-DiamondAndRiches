@@ -232,6 +232,7 @@ public class UIManager : MonoBehaviour
     private double finalWinTypeAmount;
     private double currentWinTypeCount;
     private System.Action onWinTypeCompleteCallback;
+    private bool winTypeHoldOpen;
 
     [Header("Free Games")]
     [SerializeField] private GameObject freeGamesStartPanel;
@@ -256,6 +257,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] private float freeGamesEndValueDelay = 0.6f;
     [SerializeField] private float freeGamesAutoPressDelay = 5f;
     [SerializeField] private float freeGamesIntroPanelDelay = 1.5f;
+    [SerializeField] private float freeGamesEndPanelHoldDuration = 3f;
     private Coroutine freeGamesFadeRoutine;
     private Coroutine freeGamesEndRoutine;
     private Coroutine freeGamesAutoPressRoutine;
@@ -641,7 +643,7 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    internal void TriggerWinTypePopup(double winAmount, double totalBetAmount, System.Action onComplete = null, bool forceShow = false)
+    internal void TriggerWinTypePopup(double winAmount, double totalBetAmount, System.Action onComplete = null, bool forceShow = false, bool holdOpen = false)
     {
         double totalBet = totalBetAmount > 0 ? totalBetAmount : (gameManager != null ? gameManager.currentBetAmount : 0.01);
         double multiplier = winAmount / totalBet;
@@ -661,11 +663,14 @@ public class UIManager : MonoBehaviour
 
         finalWinTypeAmount = winAmount;
         onWinTypeCompleteCallback = onComplete;
+        winTypeHoldOpen = holdOpen;
         isWinTypeCounting = true;
         currentWinTypeCount = 0;
 
         // This game only has a Big Win title (no Mega / Legendary)
         SetWinTitleActive(bigWinTitleObject);
+        ImageAnimation bigWinAnim = bigWinTitleObject != null ? bigWinTitleObject.GetComponent<ImageAnimation>() : null;
+        if (bigWinAnim != null) bigWinAnim.doLoopAnimation = holdOpen;
 
         if (winTypeWinText != null)
         {
@@ -673,7 +678,7 @@ public class UIManager : MonoBehaviour
         }
 
         isSpecialWinActive = true;
-        DisableControlsDuringWinAnimation();
+        if (!holdOpen) DisableControlsDuringWinAnimation();
 
         winTypePopupObject.SetActive(true);
 
@@ -740,7 +745,7 @@ public class UIManager : MonoBehaviour
         }
 
         CompleteWinTypeCounting();
-        winTypeAutoCloseCoroutine = StartCoroutine(WinTypeAutoCloseSequence());
+        if (!winTypeHoldOpen) winTypeAutoCloseCoroutine = StartCoroutine(WinTypeAutoCloseSequence());
     }
 
     private double LerpDouble(double start, double end, float progress)
@@ -776,6 +781,7 @@ public class UIManager : MonoBehaviour
 
     private void OnWinTypeScreenClicked()
     {
+        if (winTypeHoldOpen) return;
         if (isWinTypeCounting)
         {
             if (winTypeCountCoroutine != null) StopCoroutine(winTypeCountCoroutine);
@@ -825,7 +831,8 @@ public class UIManager : MonoBehaviour
             }
 
             isSpecialWinActive = false;
-            EnableControlsAfterWinAnimation();
+            if (!winTypeHoldOpen) EnableControlsAfterWinAnimation();
+            winTypeHoldOpen = false;
 
             System.Action callback = onWinTypeCompleteCallback;
             onWinTypeCompleteCallback = null;
@@ -833,9 +840,14 @@ public class UIManager : MonoBehaviour
         });
     }
 
-    internal void ShowFreeGamesBigWin(double totalWin, System.Action onComplete)
+    private void ShowFreeGamesBigWinHold(double totalWin)
     {
-        TriggerWinTypePopup(totalWin, 0, onComplete, true);
+        TriggerWinTypePopup(totalWin, 0, null, true, true);
+    }
+
+    private void CloseFreeGamesBigWin()
+    {
+        if (winTypePopupObject != null && winTypePopupObject.activeSelf) CloseWinTypePopup();
     }
 
     internal void TriggerBigWinPopup(SpinResult result, System.Action onComplete = null)
@@ -968,6 +980,12 @@ public class UIManager : MonoBehaviour
         HideFreeGamesEndValue(freeGamesEndFeatureWinText);
         HideFreeGamesEndValue(freeGamesEndTotalWinText);
 
+        // TAKE shown but disabled while the end panel is up
+        SetButtonActive(spinButton, spinButtonPortrait, false);
+        SetButtonActive(stopButton, stopButtonPortrait, false);
+        SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, true);
+        SetButtonInteractable(freeGamesTakeButton, freeGamesTakeButtonPortrait, false);
+
         if (freeGamesEndPanel)
         {
             freeGamesEndPanel.SetActive(true);
@@ -976,21 +994,29 @@ public class UIManager : MonoBehaviour
             freeGamesEndPanel.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
         }
 
+        float panelShownAt = Time.time;
+
         yield return new WaitForSeconds(freeGamesEndValueDelay);
         ShowFreeGamesEndValue(freeGamesEndGameWinText, gameWin);
         yield return new WaitForSeconds(freeGamesEndValueDelay);
         ShowFreeGamesEndValue(freeGamesEndFeatureWinText, featureWin);
         yield return new WaitForSeconds(freeGamesEndValueDelay);
         ShowFreeGamesEndValue(freeGamesEndTotalWinText, totalWin);
-        yield return new WaitForSeconds(freeGamesEndValueDelay);
 
-        SetButtonActive(spinButton, spinButtonPortrait, false);
-        SetButtonActive(stopButton, stopButtonPortrait, false);
-        SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, true);
+        float remaining = freeGamesEndPanelHoldDuration - (Time.time - panelShownAt);
+        if (remaining > 0f) yield return new WaitForSeconds(remaining);
+
+        // End panel goes away, TAKE becomes active, Big Win stays until TAKE
+        if (freeGamesEndPanel)
+        {
+            freeGamesEndPanel.transform.DOKill();
+            freeGamesEndPanel.transform.localScale = Vector3.one;
+            freeGamesEndPanel.SetActive(false);
+        }
         SetButtonInteractable(freeGamesTakeButton, freeGamesTakeButtonPortrait, true);
+        ShowFreeGamesBigWinHold(totalWin);
 
         freeGamesEndRoutine = null;
-        StartFreeGamesAutoPress(OnFreeGamesTakePressed);
     }
 
     private void ShowFreeGamesEndValue(TMP_Text t, double value)
@@ -1042,6 +1068,8 @@ public class UIManager : MonoBehaviour
         AudioManager.Instance?.PlayButton();
         SetButtonActive(freeGamesTakeButton, freeGamesTakeButtonPortrait, false);
         if (freeGamesEndPanel) freeGamesEndPanel.SetActive(false);
+        SetTMPText(balanceText, balanceTextPortrait, "BALANCE : " + FormatAmount(gameManager.playerData.balance));
+        CloseFreeGamesBigWin();
         freeGamesFadeRoutine = StartCoroutine(FreeGamesFadeSwap(false, () => gameManager.FinishFreeGames()));
     }
 

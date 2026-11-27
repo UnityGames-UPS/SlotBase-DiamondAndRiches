@@ -676,7 +676,7 @@ public class GameManager : MonoBehaviour
 
         double freeGamesTotalWin = freeGamesTriggerWin + freeGamesFeatureWin;
         uiManager.OnFreeGamesFinished(freeGamesTotalWin);
-        uiManager.ShowFreeGamesBigWin(freeGamesTotalWin, ResumeAfterFreeGamesBigWin);
+        ResumeAfterFreeGamesBigWin();
     }
 
     private void ResumeAfterFreeGamesBigWin()
