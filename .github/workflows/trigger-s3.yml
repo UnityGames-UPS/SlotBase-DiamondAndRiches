@@ -4,11 +4,12 @@ on:
   push:
     branches:
       - dev-build
-  workflow_dispatch:
+  workflow_dispatch:    
 
 jobs:
   call-reusable:
-    uses: UnityGames-UPS/unity-build-pipeline/.github/workflows/main-br.yml@main
+    uses: UnityGames-UPS/unity-build-pipeline/.github/workflows/br.yml@dev
+    secrets: inherit
     with:
       s3_bucket: unity.build-dev
       s3_folder: SL-DAR
