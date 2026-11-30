@@ -31644,8 +31644,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 9500.00
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
-  m_sharedMaterial: {fileID: 7681872706608625895, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
+  m_sharedMaterial: {fileID: 8214354210935193778, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -31679,7 +31679,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 7.1
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -33134,7 +33134,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f521a04de7f494272a617b2719edd271, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SocketIOManager
-  testToken: 5df128840d2646cfbdfdeb96a5ab3048
+  testToken: 434a71aa66084492816c48786cfcb23a
   gameManager: {fileID: 1206269883}
   uiManager: {fileID: 885496184}
   popupManager: {fileID: 1363796882}
@@ -36350,8 +36350,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 9500.00
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
-  m_sharedMaterial: {fileID: 7681872706608625895, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
+  m_sharedMaterial: {fileID: 8214354210935193778, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -36385,7 +36385,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 7.1
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -44175,8 +44175,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 9500.00
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
-  m_sharedMaterial: {fileID: 7681872706608625895, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
+  m_sharedMaterial: {fileID: 8214354210935193778, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -44210,7 +44210,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 7.1
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -49023,8 +49023,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 9500.00
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
-  m_sharedMaterial: {fileID: 7681872706608625895, guid: be9d103f5fa1546e6aedaa86b81900b8, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
+  m_sharedMaterial: {fileID: 8214354210935193778, guid: 60c29060245b74121aab8f8ceed0cc87, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -49058,7 +49058,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 7.1
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
