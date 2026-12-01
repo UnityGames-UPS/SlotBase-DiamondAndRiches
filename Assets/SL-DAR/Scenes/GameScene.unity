@@ -33134,7 +33134,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f521a04de7f494272a617b2719edd271, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SocketIOManager
-  testToken: 434a71aa66084492816c48786cfcb23a
+  testToken: c20acadefa1744f9a0225d5a44a76c62
   gameManager: {fileID: 1206269883}
   uiManager: {fileID: 885496184}
   popupManager: {fileID: 1363796882}
@@ -34833,19 +34833,19 @@ MonoBehaviour:
   uiSource: {fileID: 72827552}
   reserveSource: {fileID: 126421844}
   primaryButtonSource: {fileID: 723936146}
-  clipGameMainBg: {fileID: 8300000, guid: b32e0882257b04cf3b6ee31383ad4b02, type: 3}
+  clipGameMainBg: {fileID: 8300000, guid: 49a8f0c7e64225f4193b6c90d8bca671, type: 3}
   clipBetPlusMinus: {fileID: 8300000, guid: 963b50cc5a7e148c0a32eb72e5473178, type: 3}
   clipMaxBetReached: {fileID: 8300000, guid: 8cb7fe610bb604eb689ba2167c2eabe6, type: 3}
   clipPrimaryActionButton: {fileID: 8300000, guid: dece2b38e3fac486491e40d70b00577f, type: 3}
   clipGeneralButtonClick: {fileID: 8300000, guid: 50ff95a09cccb499d80af8f5e75f73c2, type: 3}
   clipPopupOpenClose: {fileID: 8300000, guid: c2ed94ff9b16b4493b05db8e783049c7, type: 3}
-  clipWinTypePopupOpen: {fileID: 8300000, guid: 648a3a35200ac4747bddb550c7f67713, type: 3}
+  clipWinTypePopupOpen: {fileID: 8300000, guid: b6b4595ad1a689e42809c6d1e16dbc40, type: 3}
   clipResultPopupOpen: {fileID: 8300000, guid: 207f1a969cd544950a95b346b3069b47, type: 3}
   clipAutoplayPanelOpen: {fileID: 8300000, guid: b5fa0e1081b524a02aa50b9b2088ef61, type: 3}
-  clipWinLinePhase1Start: {fileID: 8300000, guid: cd899aa0760264b479d8b074aad98623, type: 3}
-  clipReelStop: {fileID: 8300000, guid: 463cfb302c60f434fa0edb1244e20449, type: 3}
+  clipWinLinePhase1Start: {fileID: 8300000, guid: 77120113f7d75d7439741bab49f5d3fd, type: 3}
+  clipReelStop: {fileID: 8300000, guid: 8e090100c53c042418da8bab1533d9c5, type: 3}
   clipTurboButtonClick: {fileID: 8300000, guid: 1545ce2f353594bdd85973934497bbba, type: 3}
-  clipReelSpinLoop: {fileID: 8300000, guid: 5bcdeb6b38ac841c88386e9358561009, type: 3}
+  clipReelSpinLoop: {fileID: 8300000, guid: 74403963f8cb5c84f9b2ffa7586b57d8, type: 3}
 --- !u!4 &1330086577
 Transform:
   m_ObjectHideFlags: 0

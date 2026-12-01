@@ -247,9 +247,8 @@ public class AudioManager : MonoBehaviour
 
     internal void PlayReelSpinLoop()
     {
-        if (!_sfxEnabled || clipReelSpinLoop == null) return;
-        AudioSource targetSource = (reserveSource != null) ? reserveSource : uiSource;
-        PlayLoop(targetSource, clipReelSpinLoop);
+        // Plays once at the start of every spin (no loop)
+        PlayUISound(clipReelSpinLoop);
     }
 
     internal void StopReelSpinLoop()
