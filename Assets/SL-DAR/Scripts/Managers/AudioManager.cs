@@ -13,6 +13,13 @@ public class AudioManager : MonoBehaviour
         _musicVolume = PlayerPrefs.GetFloat(PrefKeyMusicVol, 0.5f);
         _sfxVolume = PlayerPrefs.GetFloat(PrefKeySfxVol, 1.0f);
 
+        if (winSource == null)
+        {
+            winSource = gameObject.AddComponent<AudioSource>();
+            winSource.playOnAwake = false;
+            winSource.loop = false;
+        }
+
         ApplyMusicVolume();
         ApplySfxVolume();
     }
@@ -27,6 +34,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource uiSource;
     [SerializeField] private AudioSource reserveSource;
     [SerializeField] private AudioSource primaryButtonSource;
+    [Tooltip("Speaker used only for the win sounds, so they can be cut when the next spin starts")]
+    [SerializeField] private AudioSource winSource;
 
     [Header("Audio Clips")]
     [SerializeField] private AudioClip clipGameMainBg;
@@ -42,6 +51,12 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip clipReelStop;
     [SerializeField] private AudioClip clipTurboButtonClick;
     [SerializeField] private AudioClip clipReelSpinLoop;
+    [Tooltip("Win sound when a framed symbol is among the winning cells")]
+    [SerializeField] private AudioClip clipFramedSymbolWin;
+    [Tooltip("Plays when 3+ scatters trigger or retrigger Free Games")]
+    [SerializeField] private AudioClip clipScatterRing;
+    [Tooltip("Plays when the Free Games start panel appears (trigger and retrigger)")]
+    [SerializeField] private AudioClip clipFreeGamesStart;
 
     private bool _musicEnabled = true;
     private bool _sfxEnabled = true;
@@ -102,6 +117,7 @@ public class AudioManager : MonoBehaviour
         if (uiSource != null) uiSource.volume = v;
         if (reserveSource != null) reserveSource.volume = v;
         if (primaryButtonSource != null) primaryButtonSource.volume = v;
+        if (winSource != null) winSource.volume = v;
     }
 
     private void PlayUISound(AudioClip clip)
@@ -170,7 +186,12 @@ public class AudioManager : MonoBehaviour
     {
         if (!_sfxEnabled || clipWinTypePopupOpen == null) return;
         AudioSource targetSource = (reserveSource != null) ? reserveSource : uiSource;
-        PlayLoop(targetSource, clipWinTypePopupOpen);
+        if (targetSource == null) return;
+        // Plays once; StopWinTypePopupOpen still stops it when the popup closes
+        targetSource.clip = clipWinTypePopupOpen;
+        targetSource.loop = false;
+        targetSource.volume = _sfxVolume;
+        targetSource.Play();
     }
 
     internal void StopWinTypePopupOpen()
@@ -230,7 +251,41 @@ public class AudioManager : MonoBehaviour
 
     internal void PlayWinLinePhase1Start()
     {
-        PlayUISound(clipWinLinePhase1Start);
+        PlayWinSound(clipWinLinePhase1Start);
+    }
+
+    internal void PlayFramedSymbolWin()
+    {
+        PlayWinSound(clipFramedSymbolWin != null ? clipFramedSymbolWin : clipWinLinePhase1Start);
+    }
+
+    private void PlayWinSound(AudioClip clip)
+    {
+        if (!_sfxEnabled || clip == null) return;
+        if (winSource == null)
+        {
+            PlayUISound(clip);
+            return;
+        }
+        winSource.Stop();
+        winSource.clip = clip;
+        winSource.volume = _sfxVolume;
+        winSource.Play();
+    }
+
+    internal void StopWinSounds()
+    {
+        if (winSource != null) winSource.Stop();
+    }
+
+    internal void PlayScatterRing()
+    {
+        PlayUISound(clipScatterRing);
+    }
+
+    internal void PlayFreeGamesStart()
+    {
+        PlayUISound(clipFreeGamesStart);
     }
 
     internal void PlayReelStop()

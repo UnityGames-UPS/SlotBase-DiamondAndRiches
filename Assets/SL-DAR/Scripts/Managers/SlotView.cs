@@ -76,6 +76,10 @@ public class SlotView : MonoBehaviour
     [Tooltip("Scale of the animated symbol image per symbol id (element 0 = id 0 ... element 12 = id 12). 1 = no change.")]
     [SerializeField] private float[] winAnimSymbolScale = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
 
+    [Header("Win Sounds")]
+    [Tooltip("Symbol ids that play the framed-symbol win sound when they are among the winning cells (0 Wild, 1 Car, 2 Boat, 3 Watch, 4 Diamond, 5 Cash, 12 Scatter)")]
+    [SerializeField] private int[] framedSymbolIds = { 0, 1, 2, 3, 4, 5, 12 };
+
     [Header("Static Symbol Win Pulse (fallback when a symbol has no win animation frames)")]
     [SerializeField] private float staticSymbolBoxScale = 0.7f;
     [SerializeField] private float staticPulseAmount = 1.08f;
@@ -200,6 +204,7 @@ public class SlotView : MonoBehaviour
         HideWinLineCycleVisuals();
         if (symbolInfoCard) symbolInfoCard.HideCard();
         AudioManager.Instance?.StopReelSpinLoop();
+        AudioManager.Instance?.StopWinSounds();
     }
 
     private void SetupSymbolButtons()
@@ -842,7 +847,7 @@ public class SlotView : MonoBehaviour
 
     #region Win Line Animation
 
-    internal void ShowWinLineAnimation(List<WinLine> winLines, System.Action onComplete)
+    internal void ShowWinLineAnimation(List<WinLine> winLines, System.Action onComplete, bool playWinSound = true)
     {
         if (winLines == null || winLines.Count == 0)
         {
@@ -851,10 +856,10 @@ public class SlotView : MonoBehaviour
         }
 
         KillWinTweens();
-        winAnimationCoroutine = StartCoroutine(PlaySingleWinLineAnimation(winLines, onComplete));
+        winAnimationCoroutine = StartCoroutine(PlaySingleWinLineAnimation(winLines, onComplete, playWinSound));
     }
 
-    private IEnumerator PlaySingleWinLineAnimation(List<WinLine> winLines, System.Action onComplete)
+    private IEnumerator PlaySingleWinLineAnimation(List<WinLine> winLines, System.Action onComplete, bool playWinSound = true)
     {
         if (winLines == null || winLines.Count == 0)
         {
@@ -888,7 +893,11 @@ public class SlotView : MonoBehaviour
         bool inFreeGames = gameManager != null && gameManager.isInFreeSpins;
         if (!inFreeGames) ShowPhase1TotalWin(totalWinAmount);
 
-        AudioManager.Instance?.PlayWinLinePhase1Start();
+        if (playWinSound)
+        {
+            if (HasFramedSymbolInWin(flatPositions)) AudioManager.Instance?.PlayFramedSymbolWin();
+            else AudioManager.Instance?.PlayWinLinePhase1Start();
+        }
 
         bool isAutoPlaying = (gameManager != null && (gameManager.isAutoPlaying || inFreeGames) && !gameManager.IsSpecialWinPending);
 
@@ -906,6 +915,28 @@ public class SlotView : MonoBehaviour
             onComplete?.Invoke();
             yield return RunWinLineCycle(winLines, flatPositions, totalWinAmount);
         }
+    }
+
+    private bool HasFramedSymbolInWin(HashSet<int> flatPositions)
+    {
+        if (flatPositions == null || framedSymbolIds == null || currentDisplayMatrix == null) return false;
+        int reelCount = (gameManager != null && gameManager.gameConfig != null) ? gameManager.gameConfig.reelCount : 5;
+        if (reelCount <= 0) return false;
+
+        foreach (int flatIndex in flatPositions)
+        {
+            int row = flatIndex / reelCount;
+            int col = flatIndex % reelCount;
+            if (col < 0 || col >= currentDisplayMatrix.Count || currentDisplayMatrix[col] == null) continue;
+            if (row < 0 || row >= currentDisplayMatrix[col].Count) continue;
+
+            int symbolId = currentDisplayMatrix[col][row];
+            for (int i = 0; i < framedSymbolIds.Length; i++)
+            {
+                if (framedSymbolIds[i] == symbolId) return true;
+            }
+        }
+        return false;
     }
 
     private IEnumerator RunWinLineCycle(List<WinLine> winLines, HashSet<int> allPositions, double totalWinAmount)

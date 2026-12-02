@@ -545,11 +545,15 @@ public class GameManager : MonoBehaviour
         double shownWin = isTrigger ? freeGamesTriggerWin : freeGamesTriggerWin + result.serverTotalRoundWin;
         uiManager.OnFreeGamesSpinStopped(shownWin);
 
+        // 3+ scatters (trigger or retrigger): only the scatter ring sound, no win sound
+        bool scatterTriggerSpin = isTrigger || result.isRetriggered;
+        if (scatterTriggerSpin) AudioManager.Instance?.PlayScatterRing();
+
         bool animDone = true;
         if (result.winLines != null && result.winLines.Count > 0 && slotView != null)
         {
             animDone = false;
-            slotView.ShowWinLineAnimation(result.winLines, () => animDone = true);
+            slotView.ShowWinLineAnimation(result.winLines, () => animDone = true, !scatterTriggerSpin);
         }
         while (!animDone) yield return null;
 

@@ -893,6 +893,7 @@ public class UIManager : MonoBehaviour
             freeGamesStartPanel.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
         }
 
+        AudioManager.Instance?.PlayFreeGamesStart();
         freeGamesFadeRoutine = StartCoroutine(FreeGamesIntroSequence());
     }
 
@@ -924,6 +925,7 @@ public class UIManager : MonoBehaviour
 
     internal void ShowFreeGamesRetrigger(int spinsAdded)
     {
+        AudioManager.Instance?.PlayFreeGamesStart();
         if (freeGamesStartCountText) freeGamesStartCountText.text = FormatCountSprites(spinsAdded);
         if (freeGamesStartPanel)
         {
